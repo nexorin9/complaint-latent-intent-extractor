@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>患者投诉深层意图分析报告</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-light: #3b82f6;
+            --success: #16a34a;
+            --warning: #ca8a04;
+            --danger: #dc2626;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-500: #6b7280;
+            --gray-700: #374151;
+            --gray-900: #111827;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--gray-100);
+            color: var(--gray-900);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .report-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 40px;
+            border-radius: 16px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .report-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .report-header .subtitle {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .report-meta {
+            display: flex;
+            gap: 24px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .meta-item .label {
+            opacity: 0.8;
+        }
+
+        .meta-item .value {
+            font-weight: 600;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card .stat-label {
+            color: var(--gray-500);
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .stat-card .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--gray-900);
+        }
+
+        .stat-card .stat-value.primary { color: var(--primary); }
+        .stat-card .stat-value.success { color: var(--success); }
+        .stat-card .stat-value.warning { color: var(--warning); }
+        .stat-card .stat-value.danger { color: var(--danger); }
+
+        /* Charts Section */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-card h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--gray-700);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        /* Department Stats */
+        .dept-section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 24px;
+        }
+
+        .dept-section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--gray-700);
+        }
+
+        .dept-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .dept-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: var(--gray-50);
+            border-radius: 8px;
+        }
+
+        .dept-name {
+            font-weight: 500;
+            color: var(--gray-700);
+        }
+
+        .dept-count {
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        /* Risk Table */
+        .risk-section {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+
+        .risk-section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--gray-200);
+            color: var(--gray-700);
+        }
+
+        .risk-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .risk-table th {
+            text-align: left;
+            padding: 12px 16px;
+            background: var(--gray-50);
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--gray-500);
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        .risk-table td {
+            padding: 16px;
+            border-bottom: 1px solid var(--gray-100);
+            vertical-align: top;
+        }
+
+        .risk-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .risk-table tr:hover {
+            background: var(--gray-50);
+        }
+
+        .complaint-id {
+            font-family: monospace;
+            font-size: 13px;
+            color: var(--gray-500);
+        }
+
+        .complaint-text {
+            max-width: 400px;
+            font-size: 14px;
+            color: var(--gray-700);
+            line-height: 1.5;
+        }
+
+        .intent-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .intent-tag.danger {
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .intent-tag.warning {
+            background: #fefce8;
+            color: #a16207;
+        }
+
+        .confidence-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .confidence-badge.high { color: var(--danger); }
+        .confidence-badge.medium { color: var(--warning); }
+
+        .risk-score-bar {
+            width: 100px;
+            height: 8px;
+            background: var(--gray-200);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .risk-score-bar .fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .risk-score-bar .fill.high { background: var(--danger); }
+        .risk-score-bar .fill.medium { background: var(--warning); }
+
+        /* Recommendations */
+        .recommendations-section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 24px;
+        }
+
+        .recommendations-section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--gray-700);
+        }
+
+        .recommendation-list {
+            list-style: none;
+        }
+
+        .recommendation-item {
+            display: flex;
+            gap: 12px;
+            padding: 16px;
+            background: var(--gray-50);
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .recommendation-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .recommendation-icon {
+            flex-shrink: 0;
+            width: 32px;
+            height: 32px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .recommendation-text {
+            font-size: 14px;
+            color: var(--gray-700);
+            line-height: 1.6;
+        }
+
+        /* Footer */
+        .report-footer {
+            text-align: center;
+            padding: 24px;
+            color: var(--gray-500);
+            font-size: 13px;
+        }
+
+        /* Intent Distribution Legend */
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 0;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .legend-label {
+            font-size: 13px;
+            color: var(--gray-700);
+        }
+
+        .legend-value {
+            margin-left: auto;
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--gray-900);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body {
+                padding: 12px;
+            }
+
+            .report-header {
+                padding: 24px;
+            }
+
+            .report-header h1 {
+                font-size: 22px;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-container {
+                height: 250px;
+            }
+
+            .risk-table {
+                font-size: 13px;
+            }
+
+            .complaint-text {
+                max-width: 200px;
+            }
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--gray-500);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="report-header">
+            <h1>患者投诉深层意图分析报告</h1>
+            <p class="subtitle">基于 LLM 的患者投诉深层心理诉求挖掘分析</p>
+            <div class="report-meta">
+                <div class="meta-item">
+                    <span class="label">生成时间:</span>
+                    <span class="value">{{ generated_at }}</span>
+                </div>
+                <div class="meta-item">
+                    <span class="label">使用模型:</span>
+                    <span class="value">{{ model_used or 'N/A' }}</span>
+                </div>
+                <div class="meta-item">
+                    <span class="label">投诉总数:</span>
+                    <span class="value">{{ total_complaints }}</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">投诉总数</div>
+                <div class="stat-value primary">{{ total_complaints }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">成功分析</div>
+                <div class="stat-value success">{{ analyzed_count }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">高风险投诉</div>
+                <div class="stat-value danger">{{ high_risk_complaints|length }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">涉及科室</div>
+                <div class="stat-value">{{ department_stats|length }}</div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-grid">
+            <!-- Intent Distribution Pie Chart -->
+            <div class="chart-card">
+                <h3>深层意图分布</h3>
+                <div class="chart-container">
+                    <canvas id="intentPieChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Intent Detail Bar Chart -->
+            <div class="chart-card">
+                <h3>各意图详细分布（含置信度）</h3>
+                <div class="chart-container">
+                    <div id="intentDetailChart"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Department Stats -->
+        {% if department_stats %}
+        <div class="dept-section">
+            <h3>科室投诉分布</h3>
+            <div class="dept-grid">
+                {% for dept, count in department_stats.items()|sort(attribute='1', reverse=True) %}
+                <div class="dept-item">
+                    <span class="dept-name">{{ dept }}</span>
+                    <span class="dept-count">{{ count }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- High Risk Complaints -->
+        {% if high_risk_complaints %}
+        <div class="risk-section">
+            <h3>高风险投诉列表</h3>
+            <table class="risk-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>投诉内容</th>
+                        <th>科室</th>
+                        <th>主要意图</th>
+                        <th>置信度</th>
+                        <th>风险评分</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for complaint in high_risk_complaints %}
+                    <tr>
+                        <td><span class="complaint-id">{{ complaint.complaint_id }}</span></td>
+                        <td><span class="complaint-text">{{ complaint.original_text[:100] }}{% if complaint.original_text|length > 100 %}...{% endif %}</span></td>
+                        <td>{{ complaint.department }}</td>
+                        <td>
+                            <span class="intent-tag {% if complaint.top_confidence >= 0.8 %}danger{% else %}warning{% endif %}">
+                                {{ complaint.top_intent }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="confidence-badge {% if complaint.top_confidence >= 0.8 %}high{% else %}medium{% endif %}">
+                                {{ "%.1f"|format(complaint.top_confidence * 100) }}%
+                            </span>
+                        </td>
+                        <td>
+                            <div class="risk-score-bar">
+                                <div class="fill {% if complaint.risk_score >= 0.8 %}high{% else %}medium{% endif %}" style="width: {{ complaint.risk_score * 100 }}%"></div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="risk-section">
+            <h3>高风险投诉列表</h3>
+            <div class="empty-state">
+                <div class="empty-state-icon">✓</div>
+                <p>暂无高风险投诉</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Recommendations -->
+        {% if recommendations %}
+        <div class="recommendations-section">
+            <h3>改进建议</h3>
+            <ul class="recommendation-list">
+                {% for rec in recommendations %}
+                <li class="recommendation-item">
+                    <div class="recommendation-icon">{{ loop.index }}</div>
+                    <div class="recommendation-text">{{ rec }}</div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <!-- Footer -->
+        <footer class="report-footer">
+            <p>投诉深层意图提取器 · Complaint Latent Intent Extractor</p>
+        </footer>
+    </div>
+
+    <script>
+        // Intent colors mapping
+        const intentColors = {
+            '过度医疗感': '#ef4444',
+            '尊严感缺失': '#f97316',
+            '信息不对称': '#eab308',
+            '等待焦虑': '#22c55e',
+            '流程缺陷': '#06b6d4',
+            '期望落差': '#8b5cf6'
+        };
+
+        // Intent Distribution Pie Chart
+        const intentPieCtx = document.getElementById('intentPieChart').getContext('2d');
+        const intentData = {{ intent_distribution|tojson }};
+        const intentLabels = Object.keys(intentData);
+        const intentValues = Object.values(intentData);
+        const intentBgColors = intentLabels.map(label => intentColors[label] || '#6b7280');
+
+        new Chart(intentPieCtx, {
+            type: 'doughnut',
+            data: {
+                labels: intentLabels,
+                datasets: [{
+                    data: intentValues,
+                    backgroundColor: intentBgColors,
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            padding: 16,
+                            usePointStyle: true,
+                            pointStyle: 'rectRounded',
+                            font: {
+                                size: 12
+                            }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((context.raw / total) * 100).toFixed(1);
+                                return `${context.label}: ${context.raw} (${percentage}%)`;
+                            }
+                        }
+                    }
+                },
+                cutout: '60%'
+            }
+        });
+
+        // Intent Detail Stacked Bar Chart using ECharts
+        const intentDetailChart = echarts.init(document.getElementById('intentDetailChart'));
+        const intentDistributionDetail = {{ intent_distribution_detail|tojson }};
+
+        // Process data for stacked bar chart
+        const detailLabels = Object.keys(intentDistributionDetail);
+        const highCount = detailLabels.map(label => {
+            const items = intentDistributionDetail[label] || [];
+            return items.filter(i => i.confidence >= 0.8).length;
+        });
+        const mediumCount = detailLabels.map(label => {
+            const items = intentDistributionDetail[label] || [];
+            return items.filter(i => i.confidence >= 0.5 && i.confidence < 0.8).length;
+        });
+        const lowCount = detailLabels.map(label => {
+            const items = intentDistributionDetail[label] || [];
+            return items.filter(i => i.confidence < 0.5).length;
+        });
+
+        const detailOption = {
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: { type: 'shadow' }
+            },
+            legend: {
+                data: ['高置信度(≥0.8)', '中置信度(0.5-0.8)', '低置信度(<0.5)'],
+                bottom: 0
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '15%',
+                top: '3%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: detailLabels,
+                axisLabel: {
+                    rotate: 30,
+                    fontSize: 11
+                }
+            },
+            yAxis: {
+                type: 'value',
+                name: '投诉数量'
+            },
+            series: [
+                {
+                    name: '高置信度(≥0.8)',
+                    type: 'bar',
+                    stack: 'total',
+                    data: highCount,
+                    itemStyle: { color: '#ef4444' }
+                },
+                {
+                    name: '中置信度(0.5-0.8)',
+                    type: 'bar',
+                    stack: 'total',
+                    data: mediumCount,
+                    itemStyle: { color: '#f97316' }
+                },
+                {
+                    name: '低置信度(<0.5)',
+                    type: 'bar',
+                    stack: 'total',
+                    data: lowCount,
+                    itemStyle: { color: '#6b7280' }
+                }
+            ]
+        };
+
+        intentDetailChart.setOption(detailOption);
+
+        // Resize charts on window resize
+        window.addEventListener('resize', function() {
+            intentDetailChart.resize();
+        });
+    </script>
+</body>
+</html>
